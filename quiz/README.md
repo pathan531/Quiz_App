@@ -1,70 +1,264 @@
-# Getting Started with Create React App
+# 🧠 Quiz Web Application — Full Stack MERN Project
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+> **Built independently from scratch** — Role-based quiz platform with dual authentication, protected routes, and normalized relational database design.
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## 🎯 What This Project Demonstrates
 
-### `npm start`
+| Skill Area | What I Built |
+|---|---|
+| **Backend Architecture** | MVC-structured REST API with Express.js, modular route separation (user routes vs admin routes) |
+| **Database Design** | Normalized MySQL schema using Sequelize ORM with `alter:true` auto-sync |
+| **Authentication** | JWT (HTTP-only cookies) + OAuth 2.0 Google Login — both implemented and working |
+| **Security** | RBAC, protected routes on both frontend and backend, XSS-safe token storage |
+| **Frontend** | React.js with React Router, route guards, Axios with `withCredentials` |
+| **API Design** | RESTful endpoints for auth, questions, scores, admin operations |
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+---
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## 🏗️ Architecture Overview
 
-### `npm test`
+```
+┌─────────────────────────────────────────────────────┐
+│                  React.js Frontend                   │
+│   Route Guards → Role-based Dashboards → Axios API  │
+└────────────────────────┬────────────────────────────┘
+                         │ HTTP (JWT Cookie / Bearer)
+┌────────────────────────▼────────────────────────────┐
+│              Express.js REST API (Node.js)           │
+│                                                      │
+│  ┌─────────────────┐     ┌──────────────────────┐   │
+│  │   User Routes   │     │    Admin Routes       │   │
+│  │  /login         │     │  /all-scores          │   │
+│  │  /register      │     │  /add-question        │   │
+│  │  /questions     │     └──────────────────────┘   │
+│  │  /scores        │                                 │
+│  │  /auth-users    │     JWT Middleware (every       │
+│  └─────────────────┘     protected route)            │
+└────────────────────────┬────────────────────────────┘
+                         │ Sequelize ORM
+┌────────────────────────▼────────────────────────────┐
+│                   MySQL Database                     │
+│   Users · Roles · Quizzes · Questions · Scores      │
+└─────────────────────────────────────────────────────┘
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+---
 
-### `npm run build`
+## 🔐 Authentication Design — Two Methods
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 1. JWT (Email & Password)
+- User logs in → server validates credentials → **JWT issued**
+- Token stored in **HTTP-only cookie** — inaccessible to JavaScript, preventing XSS attacks
+- Every protected API request passes through **JWT validation middleware**
+- Token expiry handled with automatic redirect to login
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### 2. OAuth 2.0 — Google Login
+- User clicks "Login with Google" → redirected to Google consent screen
+- Server exchanges authorization code for tokens
+- JWT issued and session established — same flow as email/password from that point on
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+> **Why both?** — To handle users who prefer social login and those who want traditional login, and to demonstrate understanding of two different auth patterns.
 
-### `npm run eject`
+---
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## 👥 Role-Based Access Control (RBAC)
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Two distinct roles with fully separated dashboards and enforced permissions:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+| Feature | Student | Admin/Teacher |
+|---|---|---|
+| Attempt quizzes | ✅ | — |
+| View own scores | ✅ | ✅ |
+| View **all** student scores | ❌ | ✅ |
+| Add/manage questions | ❌ | ✅ |
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+> Role is validated **server-side** on every request — not just hidden on the frontend.
 
-## Learn More
+---
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## 📁 Project Structure
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```
+Quiz_Application/
+├── Backend/
+│   ├── server.js                    # App entry point — routes + DB sync
+│   ├── Config/
+│   │   └── db.js                    # Sequelize MySQL connection
+│   ├── Routes/                      # Student-facing routes
+│   │   ├── Login.js                 # JWT login & token issuance
+│   │   ├── User.js                  # Registration & profile
+│   │   ├── AuthUsers.js             # Authenticated user access
+│   │   ├── Questions.js             # Fetch quiz questions
+│   │   ├── AuthQuestions.js         # Protected question access
+│   │   ├── AuthScores.js            # Protected score routes
+│   │   ├── DisplayScore.js          # View scores
+│   │   ├── DisplayAuthScores.js     # View scores (authenticated)
+│   │   └── Addingscore.js           # Submit quiz result
+│   └── AdminRoutes/                 # Admin-only routes
+│       ├── QuestionsRoute.js        # Add/manage questions
+│       └── DisplayAllScore.js       # View all student scores
+│
+└── quiz/                            # React.js frontend
+    └── src/
+        ├── pages/                   # Student & Admin dashboards
+        ├── components/              # Reusable UI components
+        └── App.js                   # Routes + auth guards
+```
 
-### Code Splitting
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## ⚙️ Backend Entry Point — server.js
 
-### Analyzing the Bundle Size
+```javascript
+const express = require('express')
+const cors = require('cors')
+const app = express()
+const sequelize = require("./Config/db")
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+// Student Routes
+const AuthQuestionsRoute = require("./Routes/AuthQuestions");
+const AuthScoresRoute    = require("./Routes/AuthScores");
+const AuthUsersRoute     = require("./Routes/AuthUsers");
+const DisplayAuthScoresRoute = require("./Routes/DisplayAuthScores");
+const DisplayScoreRoute  = require("./Routes/DisplayScore");
+const LoginRoute         = require("./Routes/Login");
+const QuestionsRoute     = require("./Routes/Questions");
+const UserRoute          = require("./Routes/User");
+const AddNormalScore     = require("./Routes/Addingscore");
 
-### Making a Progressive Web App
+// Admin Routes
+const DisplayAllScoreRoute = require("./AdminRoutes/DisplayAllSCore");
+const AddQuestion          = require("./AdminRoutes/QuestionsRoute");
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+app.use(cors())
+app.use(express.json())
 
-### Advanced Configuration
+// Mount all routes under /api
+app.use("/api", AuthQuestionsRoute);
+app.use("/api", AuthScoresRoute);
+app.use("/api", AuthUsersRoute);
+app.use("/api", DisplayAllScoreRoute);
+app.use("/api", DisplayAuthScoresRoute);
+app.use("/api", DisplayScoreRoute);
+app.use("/api", LoginRoute);
+app.use("/api", QuestionsRoute);
+app.use("/api", UserRoute);
+app.use("/api", AddNormalScore);
+app.use("/api", AddQuestion);
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+// Auto-sync DB schema on startup
+sequelize.sync({ alter: true })
+  .then(() => console.log("DB sync successful"))
+  .catch((err) => console.log("DB sync failed", err));
 
-### Deployment
+app.listen(5000, () => console.log(`Server running on http://localhost:5000`))
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+> **`sequelize.sync({ alter: true })`** — Automatically aligns the database tables with model definitions on every server start. No manual migrations needed during development.
 
-### `npm run build` fails to minify
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## 🗄️ Database Schema (MySQL + Sequelize ORM)
+
+Normalized relational schema with proper foreign key constraints:
+
+```
+Users ──────────────┐
+  id, name, email,  │
+  password_hash,    │
+  role_id ──────────▼
+                  Roles
+                  id, role_name (student / admin)
+
+Quizzes ────────────────────────────────────────┐
+  id, title, timer_seconds,                      │
+  is_published, created_by                       │
+                                                 ▼
+Questions ─────────────────────────────── Attempts
+  id, quiz_id, question_text        id, student_id, quiz_id
+
+Options                                    Scores
+  id, question_id,                   id, attempt_id,
+  option_text, is_correct            total_correct, total_questions
+```
+
+---
+
+## 🚀 Local Setup
+
+### Prerequisites
+- Node.js v18+
+- MySQL 8+
+
+### 1. Clone & Install
+
+```bash
+git clone https://github.com/pathan531/Quiz_Application.git
+cd Quiz_Application
+
+# Backend
+cd Backend
+npm install
+
+# Frontend
+cd ../quiz
+npm install
+```
+
+### 2. Configure Environment
+
+Create `Backend/.env`:
+
+```env
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=your_mysql_password
+DB_NAME=quiz_db
+
+JWT_SECRET=your_jwt_secret
+JWT_EXPIRES_IN=7d
+
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+
+PORT=5000
+CLIENT_URL=http://localhost:3000
+```
+
+### 3. Run
+
+```bash
+# Terminal 1 — Backend
+cd Backend
+node server.js
+# → Server running on http://localhost:5000
+# → DB sync successful
+
+# Terminal 2 — Frontend
+cd quiz
+npm start
+# → App running on http://localhost:3000
+```
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology | Why |
+|---|---|---|
+| Frontend | React.js, React Router, Axios | Component-based UI, client-side routing, HTTP calls |
+| Backend | Node.js, Express.js | Fast, lightweight REST API server |
+| Database | MySQL + Sequelize ORM | Relational data (users, scores, questions) with structured relationships |
+| Auth | JWT + OAuth 2.0 | Industry-standard auth — stateless tokens + social login |
+| Security | HTTP-only Cookies, RBAC | XSS protection, role enforcement at API layer |
+| Dev Tools | Postman, VS Code, Git | API testing, version control |
+
+---
+
+## 👤 Author
+
+**Pathan Firdouse Khan** — Full Stack Developer (MERN Stack)
+📧 pathanfirdousekhan7726@gmail.com
+🔗 [GitHub](https://github.com/pathan531) | [LinkedIn](https://linkedin.com/in/pathan-firdouse-khan-5816002a1)

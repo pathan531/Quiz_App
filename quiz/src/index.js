@@ -16,7 +16,6 @@ root.render(
       scope: "openid profile email"
     }}
   >
-
       <App />
   
   </Auth0Provider>
